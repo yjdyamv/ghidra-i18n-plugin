@@ -1,0 +1,46 @@
+// Builds the GhidraI18n extension for a Ghidra installation.
+//
+// Set GHIDRA_INSTALL_DIR (environment variable or -PGHIDRA_INSTALL_DIR=...)
+// to point at your Ghidra installation:
+//
+//     GHIDRA_INSTALL_DIR=/path/to/ghidra gradle --console=plain distributeExtension
+//     gradle --console=plain -PGHIDRA_INSTALL_DIR=/path/to/ghidra distributeExtension
+//
+// The installable zip is written to dist/.
+
+def ghidraInstallDir = System.env.GHIDRA_INSTALL_DIR
+if (!ghidraInstallDir && project.hasProperty("GHIDRA_INSTALL_DIR")) {
+	ghidraInstallDir = project.getProperty("GHIDRA_INSTALL_DIR")
+}
+if (!ghidraInstallDir) {
+	throw new GradleException(
+		"GHIDRA_INSTALL_DIR is not set. Set the GHIDRA_INSTALL_DIR environment " +
+		"variable or pass -PGHIDRA_INSTALL_DIR=/path/to/ghidra.")
+}
+
+task distributeExtension {
+	group = "Ghidra"
+
+	apply from: new File(ghidraInstallDir).getCanonicalPath() + "/support/buildExtension.gradle"
+	dependsOn ':buildExtension'
+}
+
+repositories {
+	// No external dependencies are needed: Gson and the Ghidra APIs are provided by Ghidra.
+}
+
+dependencies {
+	// External dependencies dropped into lib/ or declared here are copied into the extension.
+}
+
+// Also bundle the language packs inside the jar as a classpath fallback.
+jar {
+	from('data/i18n') {
+		into 'i18n'
+	}
+}
+
+// Do not ship development tooling inside the extension zip.
+buildExtension.exclude 'tools/**'
+buildExtension.exclude '*.md'
+buildExtension.exclude '.github/**'

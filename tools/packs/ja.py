@@ -1,0 +1,96 @@
+"""Japanese language pack for Ghidra configuration."""
+from __future__ import annotations
+
+import re
+
+LOCALE = 'ja'
+NAME = '日本語'
+VERSION = '0.1.0'
+DESCRIPTION = 'Japanese language pack for Ghidra'
+SCRIPT = 'kana han'
+ROW_TYPE_FORMAT = '{0}（行タイプ：{1}）'
+ROW_TYPE_ONLY_FORMAT = '（行タイプ：{0}）'
+
+PATTERNS = [('Could not open (.+)', '開けませんでした: {0}'),
+ ('Could not save (.+)', '保存できませんでした: {0}'),
+ ('Could not load (.+)', '読み込めませんでした: {0}'),
+ ('Could not delete file (.+)', 'ファイルを削除できませんでした: {0}'),
+ ('Could not find file in project: (.+)', 'プロジェクト内でファイルが見つかりません: {0}'),
+ ('Error saving project: (.+)', 'プロジェクトの保存エラー: {0}'),
+ ('Error saving script: (.+)', 'スクリプトの保存エラー: {0}'),
+ ('Error saving data: (.+)', 'データの保存エラー: {0}'),
+ ('Failed to launch (.+)', '起動に失敗しました: {0}'),
+ ('Archived file not found: (.+)', 'アーカイブファイルが見つかりません: {0}'),
+ ('Archive file not found: (.+)', 'アーカイブファイルが見つかりません: {0}'),
+ ('Missing Help - (.+)', 'ヘルプが見つかりません - {0}'),
+ ('Name already exists: (.+)', '名前は既に存在します: {0}'),
+ ('^Active Project: (.*)$', 'アクティブプロジェクト: {0}'),
+ ("^Close '(.+)'$", '「{0}」を閉じる'),
+ ("^Save '(.+)'$", '「{0}」を保存'),
+ ("^Options for '(.+)'$", '「{0}」のオプション')]
+
+IGNORE = ['Ghidra',
+ 'GhidraScript',
+ 'GhidraURL',
+ 'GhidraGo',
+ 'GhidraI18n',
+ 'PCode',
+ 'Pcode',
+ 'Sleigh',
+ 'BSim',
+ 'BSimDB',
+ 'XRef',
+ 'URL',
+ 'URI',
+ 'OSGi',
+ 'PDB',
+ 'ELF',
+ 'PE',
+ 'MZ',
+ 'Mach-O',
+ 'MSCOFF',
+ 'DEX',
+ 'APK',
+ 'JAR',
+ 'ZIP',
+ 'DLL',
+ 'EXE',
+ 'SHA-1',
+ 'SHA-256',
+ 'SHA-384',
+ 'SHA-512',
+ 'MD2',
+ 'MD5',
+ 'CRC-16',
+ 'CRC-16-CCITT',
+ 'CRC-32',
+ 'Adler-32',
+ 'Java',
+ 'Python',
+ 'C++',
+ 'C',
+ 'EXT',
+ 'MEM',
+ 'REG',
+ 'STACK',
+ 'OTHER',
+ 'VT100',
+ 'CDT',
+ 'Eclipse',
+ 'VSCode',
+ 'Visual Studio Code',
+ 'GhidraGoPlugin Exception',
+ 'PyGhidra',
+ 'i18n']
+
+IGNORE_PATTERNS = ['^(?=.*[0-9])[0-9a-fA-F]{2,}$',
+ '^0x[0-9a-fA-F]+$',
+ '^[0-9.,+\\-]+$',
+ '^[A-Za-z0-9_.\\-/\\\\:]+\\.(java|class|jar|html|txt|json|xml|png|gif|properties|exe|dll|so|dylib|bin|sys|reloc|fptable)$',
+ '^\\.[A-Za-z0-9_-]+$',
+ '^FUN_[0-9a-fA-F_]+$',
+ '^https?://.*$',
+ '^[A-Z]:[\\\\/].*$',
+ '^/.*$',
+ '^[A-Z]\\.\\.\\.$',
+ '^[A-Z]{2,5}(?: [A-Z0-9]+,[A-Z0-9]+)+$']

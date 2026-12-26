@@ -1,0 +1,95 @@
+"""Russian language pack for Ghidra configuration."""
+from __future__ import annotations
+
+import re
+
+LOCALE = 'ru'
+NAME = 'Русский'
+VERSION = '0.1.0'
+DESCRIPTION = 'Russian language pack for Ghidra'
+SCRIPT = 'cyrillic'
+ROW_TYPE_FORMAT = '{0} (тип строки: {1})'
+ROW_TYPE_ONLY_FORMAT = '(тип строки: {0})'
+
+PATTERNS = [('Could not open (.+)', 'Не удалось открыть: {0}'),
+ ('Could not save (.+)', 'Не удалось сохранить: {0}'),
+ ('Could not load (.+)', 'Не удалось загрузить: {0}'),
+ ('Could not delete file (.+)', 'Не удалось удалить файл: {0}'),
+ ('Could not find file in project: (.+)', 'Не удалось найти файл в проекте: {0}'),
+ ('Error saving project: (.+)', 'Ошибка сохранения проекта: {0}'),
+ ('Error saving script: (.+)', 'Ошибка сохранения скрипта: {0}'),
+ ('Error saving data: (.+)', 'Ошибка сохранения данных: {0}'),
+ ('Failed to launch (.+)', 'Не удалось запустить: {0}'),
+ ('Archive file not found: (.+)', 'Архивный файл не найден: {0}'),
+ ('Missing Help - (.+)', 'Отсутствует справка - {0}'),
+ ('Name already exists: (.+)', 'Имя уже существует: {0}'),
+ ('^Active Project: (.*)$', 'Активный проект: {0}'),
+ ("^Close '(.+)'$", 'Закрыть «{0}»'),
+ ("^Save '(.+)'$", 'Сохранить «{0}»'),
+ ("^Options for '(.+)'$", 'Параметры для «{0}»')]
+
+IGNORE = ['Ghidra',
+ 'GhidraScript',
+ 'GhidraURL',
+ 'GhidraGo',
+ 'GhidraI18n',
+ 'PCode',
+ 'Pcode',
+ 'Sleigh',
+ 'BSim',
+ 'BSimDB',
+ 'XRef',
+ 'URL',
+ 'URI',
+ 'OSGi',
+ 'PDB',
+ 'ELF',
+ 'PE',
+ 'MZ',
+ 'Mach-O',
+ 'MSCOFF',
+ 'DEX',
+ 'APK',
+ 'JAR',
+ 'ZIP',
+ 'DLL',
+ 'EXE',
+ 'SHA-1',
+ 'SHA-256',
+ 'SHA-384',
+ 'SHA-512',
+ 'MD2',
+ 'MD5',
+ 'CRC-16',
+ 'CRC-16-CCITT',
+ 'CRC-32',
+ 'Adler-32',
+ 'Java',
+ 'Python',
+ 'C++',
+ 'C',
+ 'EXT',
+ 'MEM',
+ 'REG',
+ 'STACK',
+ 'OTHER',
+ 'VT100',
+ 'CDT',
+ 'Eclipse',
+ 'VSCode',
+ 'Visual Studio Code',
+ 'GhidraGoPlugin Exception',
+ 'PyGhidra',
+ 'i18n']
+
+IGNORE_PATTERNS = ['^(?=.*[0-9])[0-9a-fA-F]{2,}$',
+ '^0x[0-9a-fA-F]+$',
+ '^[0-9.,+\\-]+$',
+ '^[A-Za-z0-9_.\\-/\\\\:]+\\.(java|class|jar|html|txt|json|xml|png|gif|properties|exe|dll|so|dylib|bin|sys|reloc|fptable)$',
+ '^\\.[A-Za-z0-9_-]+$',
+ '^FUN_[0-9a-fA-F_]+$',
+ '^https?://.*$',
+ '^[A-Z]:[\\\\/].*$',
+ '^/.*$',
+ '^[A-Z]\\.\\.\\.$',
+ '^[A-Z]{2,5}(?: [A-Z0-9]+,[A-Z0-9]+)+$']

@@ -1,0 +1,21 @@
+.gradle/
+bin/
+build/
+dist/
+*.zip
+*.class
+*.log
+__pycache__/
+.venv/
+.pytest_cache/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
