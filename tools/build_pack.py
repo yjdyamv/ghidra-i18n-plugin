@@ -45,6 +45,7 @@ UNIFIED_PATH = ROOT / "data" / "i18n" / "packs.json"
 PACKS_DIR = ROOT / "tools" / "packs"
 if str(ROOT / "tools") not in sys.path:
     sys.path.insert(0, str(ROOT / "tools"))
+import pattern_table  # noqa: E402
 import translation_table  # noqa: E402
 
 
@@ -184,7 +185,18 @@ def _configured_locales() -> list[str]:
     return locales
 
 
-def _locale_metadata(locale: str, cfg) -> dict:
+def _load_shared_patterns() -> dict[str, list[tuple[str, str]]]:
+    """Return {locale: [(regex, replacement), ...]} from pattern_templates.csv."""
+    if not pattern_table.TABLE.is_file():
+        return {}
+    by_locale: dict[str, list[tuple[str, str]]] = {}
+    for regex, replacements in pattern_table.read_patterns():
+        for locale, replacement in replacements.items():
+            by_locale.setdefault(locale, []).append((regex, replacement))
+    return by_locale
+
+
+def _locale_metadata(locale: str, cfg, shared_patterns: dict[str, list[tuple[str, str]]] | None = None) -> dict:
     if cfg.LOCALE != locale:
         raise SystemExit(
             f"{PACKS_DIR / (locale + '.py')} LOCALE={cfg.LOCALE!r}, expected {locale!r}")
@@ -204,7 +216,10 @@ def _locale_metadata(locale: str, cfg) -> dict:
     if row_type_only_format:
         meta["rowTypeOnlyFormat"] = row_type_only_format
     meta["contexts"] = {}
-    meta["patterns"] = _normalize_patterns(getattr(cfg, "PATTERNS", []))
+    raw_patterns = list(getattr(cfg, "PATTERNS", []))
+    if shared_patterns:
+        raw_patterns.extend(shared_patterns.get(locale, []))
+    meta["patterns"] = _normalize_patterns(raw_patterns)
     meta["ignore"] = [s for s in getattr(cfg, "IGNORE", []) if isinstance(s, str) and s]
     meta["ignorePatterns"] = _validate_ignore_patterns(getattr(cfg, "IGNORE_PATTERNS", []))
     return meta
@@ -214,7 +229,7 @@ def build_single_pack(locale: str, table_path: Path | None = None,
                       out_path: Path | None = None, check: bool = False) -> dict:
     """Build a legacy single-locale JSON pack (useful for user override packs)."""
     cfg = _load_config(locale)
-    meta = _locale_metadata(locale, cfg)
+    meta = _locale_metadata(locale, cfg, _load_shared_patterns())
     if out_path is None:
         out_path = ROOT / "data" / "i18n" / f"{locale}.json"
     translations = load_translations(locale, table_path)
@@ -251,12 +266,13 @@ def build_unified(table_path: Path | None = None, out_path: Path | None = None,
     if out_path is None:
         out_path = UNIFIED_PATH
     targets = sorted(locales) if locales else _configured_locales()
+    shared_patterns = _load_shared_patterns()
     locale_meta: dict[str, dict] = {}
     by_key: dict[str, dict[str, str]] = {}
     total_patterns = 0
     for locale in targets:
         cfg = _load_config(locale)
-        meta = _locale_metadata(locale, cfg)
+        meta = _locale_metadata(locale, cfg, shared_patterns)
         locale_meta[locale] = meta
         total_patterns += len(meta["patterns"])
         translations = load_translations(locale, table_path)

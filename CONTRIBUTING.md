@@ -6,7 +6,7 @@ translates the Swing UI at runtime via JSON language packs.
 ## Ways to contribute
 
 - Improve an existing language pack (add translations, patterns, or ignore rules).
-- Add a new language pack under `tools/packs/` and a locale column in `tools/translations.csv`.
+- Add a new language pack under `tools/packs/` and a locale column in both `tools/translations.csv` and `tools/pattern_templates.csv`.
 - Fix runtime translation coverage bugs (Swing components, tooltips, dynamic HTML,
   custom-painted UI) while avoiding translation of code/data values.
 - Improve tooling: `tools/extract_ui_strings.py`, `tools/coverage.py`, pack builder.
@@ -41,14 +41,18 @@ The single canonical translation source is `tools/translations.csv`:
 - Edit it directly in a spreadsheet or text editor. Cells may contain real
   newlines, tabs and backslashes — do not use `\n`/`\t` escape syntax. Empty
   cells mean no entry for that locale (runtime falls back to English).
-- `tools/packs/<locale>.py` holds per-locale metadata, patterns, ignore rules,
+- `tools/packs/<locale>.py` holds per-locale metadata, base patterns, ignore rules,
   script hints and row-type templates.
 - `zh_TW` is a normal column in the table and can be edited directly.
+- `tools/pattern_templates.csv` is the shared dynamic pattern table: one English
+  regex (with capture groups) per row and one replacement column per locale
+  (`{0}` = first capture group). Empty cells skip that pattern for the locale.
 
-Validate the table and rebuild/check the unified pack:
+Validate the tables and rebuild/check the unified pack:
 
 ```bash
-python tools/translation_table.py check   # validate table structure
+python tools/translation_table.py check   # validate translation table
+python tools/pattern_table.py check       # validate pattern table
 python tools/build_pack.py                 # rebuild data/i18n/packs.json
 python tools/build_pack.py --check         # consistency check
 ```
@@ -65,12 +69,13 @@ For a new language:
    `LOCALE`, `NAME`, `VERSION`, `DESCRIPTION`, and optionally `SCRIPT`,
    `ROW_TYPE_FORMAT`, `ROW_TYPE_ONLY_FORMAT`, `PATTERNS`, `IGNORE`,
    `IGNORE_PATTERNS`.
-2. Add a matching `<locale>` column to `tools/translations.csv` and fill in the
-   translations.
+2. Add a matching `<locale>` column to `tools/translations.csv` and
+   `tools/pattern_templates.csv` and fill in the translations.
 3. Build and verify:
 
 ```bash
 python tools/translation_table.py check
+python tools/pattern_table.py check
 python tools/build_pack.py
 python tools/build_pack.py --check
 ```
@@ -96,8 +101,10 @@ discovers every `tools/packs/<locale>.py` config.
 
 ## Coverage and missing-string export
 
-- `tools/extract_ui_strings.py` scans Java sources/source zips for candidate UI
-  strings into a TSV.
+- `tools/extract_ui_strings.py` scans Java sources/source zips for candidate
+  static UI strings into a TSV.
+- `tools/extract_dynamic_templates.py` scans Java UI calls/constructors for
+  concatenated string templates and emits regex-ready template TSV rows.
 - `tools/coverage.py` reports coverage against a built pack:
 
 ```bash
@@ -115,11 +122,12 @@ contents). The coverage script accepts `--out` to write a TSV report and
 
 ## Pull request checklist
 
-- [ ] Translation/config changes are made in `tools/translations.csv` and/or
-      `tools/packs/*.py`, and `data/i18n/packs.json` is regenerated with
-      `tools/build_pack.py`.
-- [ ] `python tools/build_pack.py --check` and
-      `python tools/translation_table.py check` pass.
+- [ ] Translation/config changes are made in `tools/translations.csv`,
+      `tools/pattern_templates.csv` and/or `tools/packs/*.py`, and
+      `data/i18n/packs.json` is regenerated with `tools/build_pack.py`.
+- [ ] `python tools/build_pack.py --check`,
+      `python tools/translation_table.py check` and
+      `python tools/pattern_table.py check` pass.
 - [ ] `gradle --console=plain distributeExtension` succeeds with
       `GHIDRA_INSTALL_DIR` set.
 - [ ] Manually verified in Ghidra (at least CodeBrowser, Front End, Debugger or

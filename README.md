@@ -55,10 +55,11 @@ Runtime files live in `<Ghidra user dir>/i18n/`:
 
 ## Translation data
 
-All bundled translations live in `tools/translations.csv` (single canonical RFC 4180 CSV table, one row per English key, one column per locale). Per-locale metadata/patterns live in `tools/packs/<locale>.py`. The generated pack is `data/i18n/packs.json`.
+All bundled translations live in `tools/translations.csv` (single canonical RFC 4180 CSV table, one row per English key, one column per locale). Shared dynamic message/header patterns live in `tools/pattern_templates.csv` (one regex per row, one replacement column per locale). Per-locale metadata and base patterns live in `tools/packs/<locale>.py`. The generated pack is `data/i18n/packs.json`.
 
 ```bash
-python tools/translation_table.py check   # validate table
+python tools/translation_table.py check   # validate translation table
+python tools/pattern_table.py check       # validate pattern table
 python tools/build_pack.py                # rebuild data/i18n/packs.json
 python tools/build_pack.py --check        # consistency check
 ```
@@ -71,7 +72,8 @@ python tools/build_pack.py --locale zh_CN --out /tmp/zh_CN.json
 
 Helper tools:
 
-- `tools/extract_ui_strings.py` — extract candidate UI strings from Ghidra source.
+- `tools/extract_ui_strings.py` — extract candidate static UI strings from Ghidra source.
+- `tools/extract_dynamic_templates.py` — extract dynamic string-concatenation templates from Ghidra UI calls.
 - `tools/coverage.py` — report translation coverage.
 
 See `CONTRIBUTING.md` and `tools/packs/README.md` for adding translations or languages.

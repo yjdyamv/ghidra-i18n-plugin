@@ -4,7 +4,7 @@ Each `<locale>.py` file in this directory supplies metadata for one bundled
 language pack:
 
 - `LOCALE`, `NAME`, `VERSION`, `DESCRIPTION` (required)
-- `PATTERNS`: list of `(regex, replacement)` tuples (`{0}` = first capture group)
+- `PATTERNS`: list of locale-specific `(regex, replacement)` tuples (`{0}` = first capture group). Shared patterns for all locales live in `tools/pattern_templates.csv` and are merged automatically.
 - `IGNORE`, `IGNORE_PATTERNS`: exact strings and regexes that must not be translated
 - `SCRIPT` (optional): target-script hint such as `han`, `kana han`, `cyrillic`
 - `ROW_TYPE_FORMAT` / `ROW_TYPE_ONLY_FORMAT` (optional): templates for Ghidra's
@@ -54,3 +54,16 @@ newlines, tabs and backslashes (no `\n`/`\t` escape syntax). Empty cells are
 allowed and mean that locale has no entry (falls back to English). To add a new
 language, add a locale column to the table and a matching config in
 `tools/packs/<locale>.py`.
+
+## Unified dynamic pattern table
+
+`tools/pattern_templates.csv` stores shared regex/replacement patterns for
+dynamic strings (e.g. `"Skipping over " + name + " ..."`). The first column is
+the English regular expression; each locale column holds the replacement text
+where `{0}` is capture group 1, `{1}` is group 2, etc. Empty cells skip that
+pattern for the locale. Validate and rebuild with:
+
+```bash
+python tools/pattern_table.py check
+python tools/build_pack.py
+```
