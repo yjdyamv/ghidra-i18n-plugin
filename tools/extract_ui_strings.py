@@ -62,6 +62,81 @@ MESSAGE_CALL = re.compile(
 
 STR_LIT = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
+# Adjacent string literals joined with '+' are one UI string at runtime (for
+# example long messages split across source lines).  Merge them before the
+# UI-call patterns run so coverage sees the same string the user sees.
+_MERGE_LITERAL_RE = re.compile(r'"((?:[^"\\]|\\.)*)"\s*\+\s*"((?:[^"\\]|\\.)*)"')
+
+
+def merge_string_literals(text: str) -> str:
+    """Collapse adjacent literal concatenations such as ``"a" + "b"``."""
+    for _ in range(10):
+        merged = _MERGE_LITERAL_RE.sub(lambda m: '"' + m.group(1) + m.group(2) + '"', text)
+        if merged == text:
+            break
+        text = merged
+    return text
+
+
+# Additional non-HTML UI patterns.  These cover strings that are not passed
+# directly to a setter: table column names returned from methods, enum option
+# labels, column/header arrays, and string constants referenced from UI calls.
+UI_RETURN_RE = re.compile(
+    r'\bString\s+get(?:ColumnName|ColumnDisplayName|DisplayName|HeaderText|'
+    r'TabName|Title|Label|Text)\s*\([^)]*\)\s*\{([^{}]*)\}', re.S)
+ENUM_CONST_RE = re.compile(
+    r'^\s*[A-Z][A-Z0-9_]*\s*\(\s*"((?:[^"\\]|\\.)*)"', re.M)
+STRING_ARRAY_RE = re.compile(
+    r'(?:(?:String\s*\[\s*\]\s*\w+)|(?:new\s+String\s*\[\s*\]))'
+    r'\s*(?:=\s*)?\{([^{}]*)\}', re.S)
+STRING_ASSIGN_RE = re.compile(
+    r'\b(?:(?:public|private|protected)\s+)?(?:static\s+)?(?:final\s+)?'
+    r'String\s+(\w+)\s*=\s*"((?:[^"\\]|\\.)*)"')
+UI_USAGE_RE = re.compile(
+    r'(?:set(?:Text|Title|ToolTipText|Description|Message)|'
+    r'new\s+[A-Za-z0-9_]*(?:Label|Button|CheckBox|RadioButton|ToggleButton|'
+    r'MenuItem|CheckBoxMenuItem|RadioButtonMenuItem|Menu|Tab|Panel|Dialog)?\s*\(|'
+    r'ActionBuilder|DockingAction|MenuData|createTitledBorder|new\s+TitledBorder|'
+    r'addTab|insertTab|menuPath|menuBarPath|popupMenuPath|toolBarPath|'
+    r'\.description\s*\(|Msg\.show\w*|OptionDialog\.show\w*|'
+    r'JOptionPane\.show\w*|new\s+String\s*\[\s*\]\s*\{)')
+
+_UI_CLASS_SUFFIXES = (
+    'Panel', 'Dialog', 'Provider', 'Plugin', 'Action', 'Editor', 'Options',
+    'Chooser', 'Wizard', 'Filter', 'TableModel', 'View', 'Manager', 'Display',
+    'Task', 'Label', 'Button', 'Menu', 'Form', 'Page', 'Component', 'Window',
+    'Frame', 'Field', 'Preference', 'Preferences',
+)
+
+
+def is_html_like(s: str) -> bool:
+    return bool(re.search(r'</?[A-Za-z!/][^>]*>', s))
+
+
+def is_plausible_new_ui_text(s: str) -> bool:
+    """Conservative phrase filter for the extended patterns (avoids constants)."""
+    if not (2 <= len(s) <= 250):
+        return False
+    if is_html_like(s):
+        return False
+    if not re.search(r'[A-Za-z]', s):
+        return False
+    has_space = any(ch.isspace() for ch in s)
+    if any(ch.isdigit() for ch in s) and not has_space:
+        return False
+    if '_' in s and not has_space:
+        return False
+    if s.isupper() or s.islower():
+        return False
+    if has_space:
+        return len(s) >= 4
+    return s[0].isupper() and len(s) >= 3 and s[1:].islower()
+
+
+def _is_ui_class(filename: str) -> bool:
+    stem = filename.rsplit('.', 1)[0]
+    return any(stem.endswith(suffix) for suffix in _UI_CLASS_SUFFIXES)
+
 
 def _decode_java_escapes(s: str) -> str:
     """Decode Java string-literal escapes without mangling non-ASCII text."""
@@ -192,10 +267,12 @@ def extract_file(path: str):
     except OSError:
         return
     text = strip_java_comments(text)
-    yield from _extract_literals(text)
+    text = merge_string_literals(text)
+    yield from _extract_literals(text, _is_ui_class(os.path.basename(path)),
+                                 path.replace('\\', '/'))
 
 
-def _extract_literals(text: str):
+def _extract_literals(text: str, ui_class: bool = False, source_path: str = ''):
     for pat in PATTERNS:
         for m in pat.finditer(text):
             if pat.pattern.startswith(r'new\s+MenuData') or 'menuPath' in pat.pattern:
@@ -218,6 +295,48 @@ def _extract_literals(text: str):
             val = clean(sm.group(1))
             if val:
                 yield val
+
+    # Extended non-HTML patterns (table column names, enum labels, UI constants).
+    for m in UI_RETURN_RE.finditer(text):
+        for sm in STR_LIT.finditer(m.group(1)):
+            val = clean(sm.group(1))
+            if val and is_plausible_new_ui_text(val):
+                yield val
+
+    # Enum constant string arguments are user-visible choice labels in many UI
+    # enums.  Skip database/internal enum packages to avoid schema constants.
+    lowered_path = source_path.lower()
+    if ('/database/' not in lowered_path and '/db/' not in lowered_path and
+            not lowered_path.endswith('adapter.java')):
+        for m in ENUM_CONST_RE.finditer(text):
+            val = clean(m.group(1))
+            if val and is_plausible_new_ui_text(val):
+                yield val
+
+    if ui_class:
+        for m in STRING_ARRAY_RE.finditer(text):
+            values = [clean(sm.group(1)) for sm in STR_LIT.finditer(m.group(1))]
+            values = [v for v in values if v and is_plausible_new_ui_text(v)]
+            if 1 <= len(values) <= 30:
+                yield from values
+
+        assigns = []
+        for m in STRING_ASSIGN_RE.finditer(text):
+            val = clean(m.group(2))
+            if val and is_plausible_new_ui_text(val):
+                assigns.append((m.group(1), val, m.start(2)))
+        if assigns:
+            regions = []
+            for m in UI_USAGE_RE.finditer(text):
+                seg = text[m.start():m.start() + 400]
+                semi = seg.find(';')
+                if semi != -1:
+                    seg = seg[:semi]
+                regions.append(seg)
+            ui_text = '\n'.join(regions)
+            for var, val, pos in assigns:
+                if re.search(r'\b' + re.escape(var) + r'\b', ui_text):
+                    yield val
 
 
 def _decode_properties_value(s: str) -> str:
@@ -308,6 +427,8 @@ def main() -> int:
     ap.add_argument("--max-len", type=int, default=400)
     ap.add_argument("--include-properties", action="store_true",
                     help="also extract values from .properties resource bundles")
+    ap.add_argument("--exclude-html", action="store_true",
+                    help="omit strings containing HTML/XML markup")
     args = ap.parse_args()
 
     counts: collections.Counter[str] = collections.Counter()
@@ -334,6 +455,8 @@ def main() -> int:
                 values = extract_file(p) if is_java else extract_properties(p)
                 for s in values:
                     if not (args.min_len <= len(s) <= args.max_len):
+                        continue
+                    if args.exclude_html and is_html_like(s):
                         continue
                     counts[s] += 1
                     examples.setdefault(s, rel)
